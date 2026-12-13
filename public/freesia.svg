@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 760" fill="none">
+<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#d9ddce"/><stop offset="1" stop-color="#ecebdd"/></linearGradient><radialGradient id="glow"><stop stop-color="#faf8ec" stop-opacity=".9"/><stop offset="1" stop-color="#f7f4e9" stop-opacity="0"/></radialGradient></defs>
+<path fill="url(#bg)" d="M0 0h600v760H0z"/><ellipse cx="290" cy="230" rx="320" ry="360" fill="url(#glow)"/>
+<g stroke="#68745a" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M291 760c-7-153 8-283 37-421 10-49 10-100-9-151M310 638c61-99 80-203 71-305M297 704c-67-150-84-266-86-351M327 347c-26-38-54-64-87-77M328 340c44-55 75-82 105-97"/>
+<path d="M305 654c-76-69-109-159-120-246 67 76 112 150 120 246Z" fill="#879476" fill-opacity=".42"/><path d="M306 688c64-54 107-134 128-235-74 75-117 153-128 235Z" fill="#879476" fill-opacity=".36"/><path d="M291 759c-83-55-125-117-155-199 75 49 127 105 155 199Z" fill="#a1aa8b" fill-opacity=".4"/>
+<path d="M317 191c-23-1-48-18-57-45 21-3 41 5 48 22-9-29-5-55 12-68 16 21 18 40 10 62 14-18 36-26 57-20-9 27-35 48-61 49" fill="#f4e3a0" stroke="#a79f6f"/>
+<path d="M240 270c-28 1-49-12-62-35 21-7 40-1 51 12-14-27-14-49-2-65 20 15 25 34 22 54 12-20 30-29 51-29-3 30-27 56-60 63Z" fill="#f6e9b7" stroke="#a79f6f"/>
+<path d="M381 334c-23 0-44-14-55-35 19-5 35 0 46 11-10-23-9-44 3-58 17 13 23 30 18 49 12-17 28-25 47-23-5 28-28 51-59 56Z" fill="#f8f1d8" stroke="#a79f6f"/>
+<path d="M432 245c-18-2-33-13-40-31 15-3 29 2 35 12-6-20-3-35 8-45 13 13 15 26 10 40 11-12 25-16 40-12-7 20-26 36-53 36Z" fill="#efe0a2" stroke="#a79f6f"/>
+<path d="M211 354c-19-3-32-16-36-33 16-2 27 3 34 15-5-18-1-35 10-45 12 13 13 27 6 42 13-11 26-14 41-9-10 21-29 33-55 30Z" fill="#f8f0d6" stroke="#a79f6f"/>
+<path d="M320 101c-9-30-4-48 9-58 11 17 9 36-9 58Z" fill="#a6af8d"/><path d="M438 181c-1-22 8-36 21-40 4 17-4 32-21 40Z" fill="#a6af8d"/>
+</g><g fill="#d6c27a"><circle cx="319" cy="176" r="4"/><circle cx="241" cy="252" r="4"/><circle cx="381" cy="319" r="3"/></g></svg>

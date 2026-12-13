@@ -1,0 +1,11 @@
+node_modules/
+.next/
+out/
+.env*
+!.env.example
+*.tsbuildinfo
+
+# Local staff content, uploads and SQLite journals
+.freesia-data/
+
+.DS_Store

@@ -1,0 +1,28 @@
+.staff-panel{max-width:1120px;margin:0 auto;padding:clamp(28px,6vw,72px) 22px;color:#193d30;word-break:keep-all;overflow-wrap:anywhere}
+.staff-panel .staff-heading,.staff-panel .staff-picker{display:flex;align-items:end;gap:16px;justify-content:space-between;flex-wrap:wrap}
+.staff-panel h1{font-size:clamp(30px,5vw,54px);letter-spacing:-.055em;margin:0;line-height:1.15}
+.staff-panel h2{font-size:24px;margin:0 0 20px;color:#006241}
+.staff-panel h3{margin:26px 0 14px;font-size:18px}
+.staff-panel p,.staff-panel small{line-height:1.6}
+.staff-panel .staff-tabs{display:flex;gap:7px;flex-wrap:wrap;margin:24px 0}
+.staff-panel .staff-tabs a,.staff-panel .staff-add{display:inline-flex;align-items:center;min-height:44px;border:1px solid #b8c8bb;padding:8px 13px;border-radius:7px;text-decoration:none;background:#fff;color:#164633}
+.staff-panel .staff-tabs a[aria-current]{background:#006241;color:#fff;border-color:#006241}
+.staff-panel .staff-columns,.staff-panel .staff-fields{display:grid;gap:20px;align-items:start}
+.staff-panel .staff-columns{grid-template-columns:minmax(210px,1fr) minmax(0,2fr)}
+.staff-panel .staff-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.staff-panel .staff-card{padding:clamp(16px,3vw,32px);border:1px solid #d8e2d7;border-radius:16px;background:#fff}
+.staff-panel .staff-login{max-width:460px;margin:28px 0}
+.staff-panel form{display:grid;gap:16px;margin:0}
+.staff-panel label{display:grid;gap:6px;font-size:15px;font-weight:600}
+.staff-panel input,.staff-panel textarea{min-width:0;max-width:100%;width:100%;font:inherit;padding:10px;color:#21382d;background:white;border:1px solid #aabbb0;border-radius:5px}
+.staff-panel textarea{resize:vertical}
+.staff-panel .staff-check{display:flex;align-items:center;gap:8px;min-height:44px}
+.staff-panel .staff-check input{width:20px;height:20px}
+.staff-panel button{width:max-content;max-width:100%;min-height:44px;padding:9px 18px;border:0;border-radius:6px;color:white;background:#006241;font:inherit;cursor:pointer}
+.staff-panel a:focus-visible,.staff-panel input:focus-visible,.staff-panel textarea:focus-visible,.staff-panel button:focus-visible{outline:3px solid #9b7500;outline-offset:2px}
+.staff-panel .staff-feedback{padding:12px;background:#f8efc8;border-radius:7px}
+.staff-panel .staff-list{padding:0;list-style:none}
+.staff-panel .staff-list li{display:grid;padding:12px 0;border-bottom:1px solid #d8e2d7}
+.staff-panel .staff-list a{display:flex;align-items:center;min-height:44px;text-decoration:underline}
+.staff-panel .staff-picker{justify-content:start}
+@media(max-width:680px){.staff-panel .staff-columns,.staff-panel .staff-fields{grid-template-columns:1fr}}
