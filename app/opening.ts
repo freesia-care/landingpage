@@ -87,12 +87,22 @@ function digest(token: string) {
   return createHmac('sha256', process.env.PREOPEN_ADMIN_PASSWORD!).update(token).digest('hex');
 }
 
+function previewActive() {
+  return process.env.PREOPEN_ENABLED === 'false' && !settings().enabled &&
+    !!process.env.PREOPEN_PREVIEW_PASSWORD &&
+    Date.now() < Date.parse(process.env.PREOPEN_PREVIEW_UNTIL || '');
+}
+
 export async function login(password: string) {
   if (!settings().admin || await limited('login', 600, 12)) return null;
   const hash = (value: string) => createHash('sha256').update(value).digest();
-  if (!timingSafeEqual(hash(password), hash(process.env.PREOPEN_ADMIN_PASSWORD!))) return null;
-  const token = randomBytes(32).toString('hex');
+  const preview = !timingSafeEqual(hash(password), hash(process.env.PREOPEN_ADMIN_PASSWORD!));
+  if (preview && (!previewActive() ||
+    !timingSafeEqual(hash(password), hash(process.env.PREOPEN_PREVIEW_PASSWORD!)))) return null;
   const db = await database();
+  if (preview && (await db.query('SELECT 1 FROM opening_contacts LIMIT 1')).rowCount) return null;
+  // Include the role in the signed digest. A preview cookie cannot become an admin cookie.
+  const token = (preview ? 'preview.' : '') + randomBytes(32).toString('hex');
   await db.query('DELETE FROM opening_sessions WHERE expires<=now()');
   await db.query('INSERT INTO opening_sessions VALUES($1, $2)', [digest(token), new Date(Date.now() + lifetime*1000)]);
   return token;
@@ -102,6 +112,13 @@ export async function authorized(token?: string) {
   if (!settings().admin || !token || !/^[a-f0-9]{64}$/.test(token)) return false;
   const db = await database();
   return (await db.query('SELECT 1 FROM opening_sessions WHERE digest=$1 AND expires>now()', [digest(token)])).rowCount === 1;
+}
+
+export async function previewAuthorized(token?: string) {
+  if (!settings().admin || !previewActive() || !token || !/^preview\.[a-f0-9]{64}$/.test(token)) return false;
+  const db = await database();
+  return (await db.query(`SELECT 1 FROM opening_sessions WHERE digest=$1 AND expires>now()
+    AND NOT EXISTS (SELECT 1 FROM opening_contacts)`, [digest(token)])).rowCount === 1;
 }
 
 export async function logout(token: string) {

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { allowedOrigin, authorized, changeContact, contacts, cookieName, exportPending, lifetime, login, logout, readForm } from '../../opening';
+import { allowedOrigin, authorized, changeContact, contacts, cookieName, exportPending, lifetime, login, logout, previewAuthorized, readForm } from '../../opening';
 
 export const runtime = 'nodejs';
 export async function POST(request: NextRequest) {
@@ -19,7 +19,9 @@ export async function POST(request: NextRequest) {
       return response;
     }
     const token = request.cookies.get(cookieName)?.value;
-    if (!token || !await authorized(token)) return new Response('다시 로그인해 주세요.',{status:401});
+    if (!token || !(await authorized(token) || (action === 'logout' && await previewAuthorized(token)))) {
+      return new Response('다시 로그인해 주세요.',{status:401});
+    }
     if (action === 'logout') {
       await logout(token);
       const response = back('logout');

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { randomBytes } from 'node:crypto';
-import { authorized, changeContact, contacts, exportPending, login, logout, settings, subscribe } from '../app/opening.ts';
+import { authorized, changeContact, contacts, exportPending, login, logout, previewAuthorized, settings, subscribe } from '../app/opening.ts';
 import { POST } from '../app/api/opening/route.ts';
 
 const local = 'http://127.0.0.1:3001';
@@ -83,6 +83,30 @@ test('isolated PostgreSQL subscription, consent, sessions, delivery and withdraw
     assert.equal(await changeContact('withdraw',id,false),false);
     assert.equal(await changeContact('withdraw',id,true),true);
     assert.deepEqual(await contacts(),[]);
+
+    env.NODE_ENV = 'production';
+    env.PREOPEN_ENABLED = 'false';
+    env.PREOPEN_PREVIEW_PASSWORD = randomBytes(4).toString('hex');
+    const password = env.PREOPEN_PREVIEW_PASSWORD;
+    assert.equal(await login(password),null);
+    const until = new Date(Date.now()+60000).toISOString();
+    env.PREOPEN_PREVIEW_UNTIL = until;
+    const preview = await login(password);
+    assert.ok(preview);
+    assert.equal(await previewAuthorized(preview),true);
+    assert.equal(await authorized(preview),false);
+    assert.equal(await authorized(preview.slice('preview.'.length)),false);
+    env.PREOPEN_PREVIEW_UNTIL = new Date(0).toISOString();
+    assert.equal(await previewAuthorized(preview),false);
+    assert.equal(await login(password),null);
+    env.PREOPEN_PREVIEW_UNTIL = until;
+    env.PREOPEN_ENABLED = 'true';
+    assert.equal(await previewAuthorized(preview),false);
+    assert.equal(await login(password),null);
+    env.PREOPEN_ENABLED = 'false';
+    await client.query("INSERT INTO opening_contacts(id,phone,consent_version) VALUES(gen_random_uuid(),'01000000000','test')");
+    assert.equal(await previewAuthorized(preview),false);
+    assert.equal(await login(password),null);
   } finally {
     await client.query('ROLLBACK');
     client.release();

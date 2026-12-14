@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import type { Metadata } from 'next';
-import { authorized, contacts, cookieName, settings } from '../opening';
+import { type Contact, authorized, contacts, cookieName, previewAuthorized, settings } from '../opening';
 import Directory from './directory';
 import styles from './admin.module.css';
 
@@ -16,10 +16,15 @@ export default async function Admin({ searchParams }:{searchParams:Promise<{resu
   const { result } = await searchParams;
   const config = settings();
   const token = (await cookies()).get(cookieName)?.value;
-  let rows = null;
+  let preview = false;
+  let rows: Contact[] | null = null;
   let error = '';
   try {
     if (await authorized(token)) rows = await contacts();
+    else if (await previewAuthorized(token)) {
+      preview = true;
+      rows = [];
+    }
   } catch {
     error = messages.unavailable;
   }
@@ -32,6 +37,7 @@ export default async function Admin({ searchParams }:{searchParams:Promise<{resu
     {message && <p role="status">{message}</p>}
     {rows ? <>
       <h1>개원 알림 신청자</h1>
+      {preview && <p role="status">미리보기 모드입니다. 실제 신청자 정보는 표시되지 않습니다.</p>}
       <Directory rows={rows} today={new Date(Date.now()+9*3600000).toISOString().slice(0,10)}/>
     </> : <section className={styles.login}>
       <h1>개원 알림 관리</h1>
