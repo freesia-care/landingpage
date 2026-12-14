@@ -18,4 +18,12 @@ npm run dev -- --hostname 127.0.0.1 --port 3001
 
 개원 안내는 `app/page.tsx`, 디자인은 `app/preopen.module.css`, 공식 연락처와 주소는 `app/site.ts`에서 관리합니다. 꽃과 산책 장면은 AI 연출 이미지입니다. 실제 시설 및 입소자 사진은 사용하지 않았습니다.
 
-상담 폼은 수신처와 동의 문구 등 `app/consultation-config.ts`의 조건을 모두 충족할 때만 표시합니다. 로컬 미리보기에서는 개인정보를 받지 않습니다. 검색 공개는 SITE_PUBLIC과 실제 HTTPS SITE_URL이 함께 설정된 경우에만 활성화합니다.
+## 개원 알림
+
+알림 신청과 관리자 인증에는 PostgreSQL을 사용합니다. 별도 DB에 연결하는 `PREOPEN_DATABASE_URL`과 16자 이상의 독립 비밀번호 `PREOPEN_ADMIN_PASSWORD`를 로컬 환경에 설정합니다. 정식 홈페이지의 DB나 비밀번호를 공유하지 않습니다. 첫 접근 시 개원 알림용 테이블 세 개를 초기화하므로 테이블 생성 권한이 필요합니다. 연결 설정이 없으면 신청 폼과 로그인이 잠깁니다.
+
+개발 모드는 localhost 또는 127.0.0.1에서 가상 번호로만 테스트합니다. `/admin`에 로그인하면 한국 시간 기준 신청 통계, 번호 검색, 발송 대기 목록 CSV 다운로드, 수동 발송 상태 변경, 신청 철회를 이용할 수 있습니다. 신청 철회는 전화번호와 해당 동의 기록을 삭제합니다. 실제 문자 발송과 보유 기간 만료에 따른 자동 파기는 구현하지 않았습니다.
+
+운영 시 `SITE_URL`에는 경로와 끝 슬래시가 없는 HTTPS 원본을 사용합니다. 신청 접수는 수집 주체 `PREOPEN_CONTROLLER`, 보유 기간 `PREOPEN_RETENTION`, 동의 문구 버전 `PREOPEN_CONSENT_VERSION`을 설정하고 `PREOPEN_ENABLED=true`로 명시해야 열립니다. 동의 문구 변경 시 버전을 올립니다. 사이트 검색 공개는 `SITE_PUBLIC`과 실제 HTTPS `SITE_URL`이 모두 설정된 경우에만 활성화됩니다.
+
+`node --experimental-strip-types --test tests/opening.test.ts`로 알림 기능을 검사합니다. PostgreSQL 통합 테스트에는 전용 테스트 DB의 `PREOPEN_TEST_DATABASE_URL`과 스키마 생성 권한이 필요합니다. 테스트는 무작위 스키마에서 실행한 뒤 전체 트랜잭션을 롤백합니다.

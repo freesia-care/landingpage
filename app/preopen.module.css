@@ -1,3 +1,10 @@
+@font-face {
+  font-family:'Pretendard';
+  src:local('Pretendard Bold'),url('https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/woff2-subset/Pretendard-Bold.subset.woff2') format('woff2');
+  font-weight:700;
+  font-display:swap;
+}
+
 .page {
   --edge:clamp(24px,5vw,112px);
   --rule:1px solid #26352238;
@@ -52,6 +59,7 @@
 .portrait img { object-fit:cover; object-position:91% center }
 .mark { width:clamp(52px,5vw,90px); height:auto; margin-bottom:2vw }
 .page h2 { font-size:clamp(32px,3.45vw,76px); font-weight:400; line-height:1.32; letter-spacing:-.06em }
+.story h2,.notify h2 { font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif; font-weight:700; letter-spacing:-.045em }
 .story p,.opening p { max-width:32em; line-height:1.9; color:#455540; font-size:clamp(17px,1.24vw,23px) }
 .story p { margin-top:1.25em }
 .opening { border-top:var(--rule); background:inherit }
@@ -91,6 +99,104 @@
   .page h2 { font-size:clamp(27px,7.4vw,42px) }
 }
 @media (prefers-reduced-motion:no-preference) {
-  .headline { animation:rise 1.1s ease-out }
-  @keyframes rise { from { opacity:0; transform:translateY(16px) } }
+  .page { --ease:cubic-bezier(.2,.7,.2,1) }
+  .hero { overflow:clip }
+  .bloom { animation:settle 4.5s var(--ease) backwards }
+  .header img,.header a,.headline p,.headline h1,.base {
+    animation:rise .85s var(--ease) backwards;
+  }
+  .header a { animation-delay:.08s }
+  .headline p { animation-delay:.15s }
+  .headline h1 { animation-delay:.26s; animation-duration:1.1s }
+  .base { animation-delay:.44s }
+  .page a:focus-visible { animation:none }
+  .page a svg { transition:translate .35s var(--ease) }
+  .header a:hover svg { translate:3px -3px }
+  .base a:hover svg { translate:0 4px }
+  .footer a:hover svg { translate:0 -4px }
+  .opening details[open] > p { animation:answer .38s var(--ease) }
+  @supports (animation-timeline:view()) and (animation-range:entry 0% cover 25%) {
+    .portrait,.mark,.story h2,.story p,.opening h2,.opening > div > details {
+      animation:rise auto var(--ease) both;
+      animation-timeline:view();
+      animation-range:entry 0% cover 21%;
+    }
+    .portrait { animation-name:unveil; animation-range:entry 0% cover 35% }
+    .portrait img {
+      animation:settle auto linear both;
+      animation-timeline:view();
+      animation-range:entry 0% cover 65%;
+    }
+    .opening > div > details { animation-range:entry 0% cover 12% }
+    .opening > div > details:focus-within { animation:none }
+  }
+  @supports not (animation-timeline:view()) {
+    .story:target > *, .opening:target > * { animation:rise .85s var(--ease) backwards }
+  }
+  @keyframes rise { from { opacity:0; translate:0 22px } }
+  @keyframes answer { from { opacity:0; translate:0 -5px } }
+  @keyframes settle { from { transform:scale(1.075) } }
+  @keyframes unveil { from { opacity:.35; clip-path:inset(9% 0 9% 0) } to { opacity:1; clip-path:inset(0) } }
+}
+@media (prefers-reduced-motion:reduce) {
+  .header a { transition:none }
+}
+.notify {
+  background:var(--green);
+  color:#fffdf4;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  align-items:center;
+  gap:5vw;
+  padding:clamp(72px,9vw,168px) var(--edge);
+}
+.notify h2 { font-size:clamp(30px,3.2vw,72px) }
+.notify p { margin-top:1.25em; color:#eeeee1; font-size:clamp(16px,1.2vw,21px) }
+.notify fieldset { border:0; margin:0; padding:0; min-width:0 }
+.entry { display:flex; background:#fffdf4; border-radius:5px; padding:5px }
+.entry input { flex:1; min-width:0; background:none; color:var(--green); border:0; padding:14px; font-size:16px }
+.entry button {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:14px;
+  border:0;
+  border-radius:3px;
+  background:var(--yellow);
+  color:var(--green);
+  padding:14px 20px;
+  font-weight:700;
+}
+.notify label { display:flex; align-items:center; gap:8px; min-height:44px; margin-top:10px; font-size:15px }
+.notify input[type=checkbox] { width:18px; height:18px; margin:0; accent-color:var(--yellow) }
+.notify fieldset p { margin-top:6px; font-size:14px }
+.notify button:disabled { cursor:default; opacity:.75 }
+@media (max-width:1050px) {
+  .notify { grid-template-columns:1fr; gap:32px }
+  .notify fieldset { max-width:600px }
+}
+@media (max-width:560px) {
+  .notify h2 { font-size:clamp(24px,6.8vw,34px) }
+  .entry { flex-direction:column; background:none; gap:10px; padding:0 }
+  .entry input { background:#fffdf4; border-radius:3px; width:100% }
+  .notify label { font-size:14px }
+}
+@media (prefers-reduced-motion:no-preference) {
+  @supports (animation-timeline:view()) {
+    .notify > div,.notify fieldset {
+      animation:rise auto var(--ease) both;
+      animation-timeline:view();
+      animation-range:entry 0% cover 17%;
+    }
+  }
+}
+.notify form { min-width:0 }
+.notify fieldset:focus-within { animation:none }
+.consent { display:flex; align-items:baseline; justify-content:space-between; gap:0 12px; flex-wrap:wrap }
+.consent details[open] { flex-basis:100% }
+.consent summary { cursor:pointer; padding:11px 0; font-size:14px; text-decoration:underline; text-underline-offset:4px }
+.notify p[role=status]:not(:empty) { color:var(--yellow); font-size:16px; margin-top:12px }
+@media (max-width:365px) {
+  .header a { padding:6px 8px; gap:3px; font-size:13px }
+  .header a svg { width:17px }
 }

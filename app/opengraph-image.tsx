@@ -11,7 +11,7 @@ export default async function Image() {
   return new ImageResponse(
     <div style={{ ...size, background: '#263522', color: '#fff', display: 'flex',
       flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-      <img width="800" height="143" alt="Freesia" src={'data:image/png;base64,' + logo.toString('base64')}/>
+      <img width={800} height={143} alt="Freesia" src={'data:image/png;base64,' + logo.toString('base64')}/>
       <div style={{ fontSize: 24, letterSpacing: 6, marginTop: 68 }}>OPENING SOON IN EUMSEONG</div>
     </div>, size);
 }

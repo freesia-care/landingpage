@@ -1,74 +1,81 @@
 'use client';
+
 import { useEffect } from 'react';
 
 export default function PageMotion() {
   useEffect(() => {
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const animations = new Set<Animation>();
-    let frame = 0;
-    const cancelScroll = () => cancelAnimationFrame(frame);
-    const observer = new IntersectionObserver(entries => {
-      entries.forEach(entry => {
-        if (!entry.isIntersecting) return;
-        observer.unobserve(entry.target);
-        if (media.matches) return;
-        const animation = entry.target.animate(
-          [{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'translateY(0)' }],
-          { duration: 900, easing: 'cubic-bezier(.22,.61,.36,1)', fill: 'none' },
-        );
-        animations.add(animation);
-        animation.finished.finally(() => animations.delete(animation)).catch(() => {});
-      });
-    }, { threshold: 0.08 });
-    // Base HTML remains visible without JavaScript or if animations fail.
-    document.querySelectorAll('[data-reveal]').forEach(el => observer.observe(el));
+    if (!('IntersectionObserver' in window) || !Element.prototype.animate) return;
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const targets = document.querySelectorAll<HTMLElement>('[data-reveal]');
+    const intro = new WeakSet<Element>();
+    const playing = new Map<Element, Animation[]>();
+    const ease = 'cubic-bezier(.2,.72,.22,1)';
 
-    const onClick = (event: MouseEvent) => {
-      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      const link = (event.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
-      const hash = link?.getAttribute('href');
-      if (!hash || hash === '#') return;
-      const target = document.getElementById(decodeURIComponent(hash.slice(1)));
-      if (!target) return;
-      event.preventDefault();
-      cancelScroll();
-      const header = document.querySelector('header')?.getBoundingClientRect().height ?? 0;
-      const start = window.scrollY;
-      const end = Math.max(0, Math.min(start + target.getBoundingClientRect().top - header - 20, document.documentElement.scrollHeight - innerHeight));
-      const finish = () => {
-        if (location.hash !== hash) history.pushState(null, '', hash);
-        if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
-        target.focus({ preventScroll: true });
-      };
-      if (media.matches || link?.classList.contains('skip-link')) {
-        window.scrollTo(0, end);
-        finish();
-        return;
+    function stop(target: Element) {
+      playing.get(target)?.forEach(animation => animation.cancel());
+      playing.delete(target);
+    }
+
+    // Observe the stationary block, not its moving lines. Re-arm only after a full exit.
+    const observer = new IntersectionObserver(entries => {
+      let stagger = 0;
+      for (const entry of entries) {
+        const target = entry.target;
+        if (!entry.isIntersecting) {
+          stop(target);
+          continue;
+        }
+        if (motion.matches || target.matches(':focus-within')) continue;
+        if (intro.delete(target)) continue;
+        const title = target.getAttribute('data-reveal') === 'title';
+        const delay = Math.min(stagger++ * 65, 195);
+        const parts = title ? Array.from(target.children) : [target];
+        const animations = parts.map((part, index) => part.animate(
+          title ? [
+            { opacity: 0, clipPath: 'inset(0 0 100% 0)', transform: 'translateY(.55em)' },
+            { opacity: 1, clipPath: 'inset(-8% -4% -8% -4%)', transform: 'translateY(0)' },
+          ] : [
+            { opacity: 0, filter: 'blur(3px)' },
+            { opacity: 1, filter: 'blur(0)' },
+          ],
+          { duration: title ? 1000 : 780, delay: delay + index * 135, easing: ease, fill: 'backwards' },
+        ));
+        playing.set(target, animations);
       }
-      const began = performance.now();
-      const duration = Math.min(1400, Math.max(900, Math.abs(end - start) * .35));
-      const tick = (now: number) => {
-        const t = Math.min(1, (now - began) / duration);
-        const eased = t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
-        window.scrollTo(0, start + (end - start) * eased);
-        if (t < 1) frame = requestAnimationFrame(tick);
-        else finish();
-      };
-      frame = requestAnimationFrame(tick);
-    };
-    const onMotionChange = () => { cancelScroll(); animations.forEach(a => a.cancel()); };
-    document.addEventListener('click', onClick);
-    window.addEventListener('wheel', cancelScroll, { passive: true });
-    window.addEventListener('touchstart', cancelScroll, { passive: true });
-    window.addEventListener('keydown', cancelScroll);
-    media.addEventListener('change', onMotionChange);
+    });
+
+    function update() {
+      observer.disconnect();
+      targets.forEach(target => {
+        stop(target);
+        // Keep the CSS intro on initial load. Use timed reveals for later visits
+        // instead of binding text visibility to the current scroll position.
+        if (target.hasAttribute('data-intro')) {
+          const rect = target.getBoundingClientRect();
+          if (rect.top < innerHeight && rect.bottom > 0) intro.add(target);
+        } else {
+          target.style.animation = 'none';
+        }
+        if (!motion.matches) observer.observe(target);
+      });
+    }
+    function showFocused(event: FocusEvent) {
+      if (event.target instanceof Element) {
+        const target = event.target.closest('[data-reveal]');
+        if (target) stop(target);
+      }
+    }
+    update();
+    motion.addEventListener('change', update);
+    document.addEventListener('focusin', showFocused);
     return () => {
-      observer.disconnect(); onMotionChange();
-      document.removeEventListener('click', onClick);
-      window.removeEventListener('wheel', cancelScroll);
-      window.removeEventListener('touchstart', cancelScroll);
-      window.removeEventListener('keydown', cancelScroll);
-      media.removeEventListener('change', onMotionChange);
+      observer.disconnect();
+      targets.forEach(target => {
+        stop(target);
+        target.style.removeProperty('animation');
+      });
+      document.removeEventListener('focusin', showFocused);
+      motion.removeEventListener('change', update);
     };
   }, []);
   return null;
