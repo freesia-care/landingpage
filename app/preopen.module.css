@@ -1,4 +1,10 @@
 @font-face {
+  font-family:'Anton';
+  src:url('https://fonts.gstatic.com/s/anton/v27/1Ptgg87LROyAm3Kz-C8CSKlv.woff2') format('woff2');
+  font-display:swap;
+}
+
+@font-face {
   font-family:'Pretendard';
   src:local('Pretendard Bold'),url('https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/woff2-subset/Pretendard-Bold.subset.woff2') format('woff2');
   font-weight:700;
@@ -16,6 +22,7 @@
 .page svg { width:22px; stroke-width:1.4 }
 .hero {
   position:relative;
+  z-index:2;
   isolation:isolate;
   background:#101e0f;
   color:#fffefa;
@@ -33,8 +40,26 @@
   background:linear-gradient(90deg,#0814078a,transparent 63%),linear-gradient(#0f180d80,transparent 28%,transparent 70%,#0a1709ac);
 }
 .header,.base,.footer { display:flex; align-items:center; justify-content:space-between }
+/* Reserve the header row while the bar is fixed to the viewport. */
+.hero::after {
+  content:"";
+  grid-row:1;
+  height:clamp(44px,3.67vw,65px);
+}
+.header {
+  position:fixed;
+  inset:0 0 auto;
+  z-index:3;
+  padding:14px var(--edge);
+  background:transparent;
+  transition:background-color .25s;
+}
+:global(html[data-scrolled]) .header {
+  background:rgba(255,254,250,.72);
+}
 .header img { width:clamp(170px,15vw,265px); height:auto }
-.header a { border:1px solid #fff9; border-radius:40px; padding:10px 22px; background:#10210e3d; transition:.25s }
+:global(html:not([data-scrolled])) .header img { filter:brightness(0) invert(1) }
+.header a { border:1px solid #fff9; border-radius:40px; padding:10px 22px; background:var(--green); transition:.25s }
 .header a:hover { background:#fffefa; color:var(--green) }
 .headline { align-self:center; padding:65px 0 70px }
 .headline p { font-size:clamp(16px,1.36vw,25px); font-weight:500; margin-bottom:1.2em }
@@ -47,21 +72,46 @@
 .base { border-top:1px solid #fff6; padding-top:clamp(16px,2.6vh,36px) }
 .base svg { transform:rotate(90deg) }
 .base span { font:normal 13px Georgia,serif; letter-spacing:.19em; text-transform:uppercase }
-.story,.opening {
+.opening {
   display:grid;
   grid-template-columns:1fr 1fr;
   gap:8vw;
   margin-inline:var(--edge);
   padding-block:clamp(76px,10vw,200px);
 }
-.story { align-items:center }
-.portrait { position:relative; aspect-ratio:1/1.08; overflow:hidden }
-.portrait img { object-fit:cover; object-position:91% center }
-.mark { width:clamp(52px,5vw,90px); height:auto; margin-bottom:2vw }
+.story {
+  --forest:#14291e;
+  position:relative;
+  isolation:isolate;
+  display:grid;
+  align-items:center;
+  min-height:90svh;
+  background:var(--forest);
+  color:#fffaf0;
+}
+.portrait { position:absolute; inset:0; overflow:hidden; z-index:-1 }
+.portrait img { object-fit:cover; object-position:78% 40%; scale:-1 1; transform-origin:50% 42% }
+.portrait::after {
+  content:'';
+  position:absolute;
+  inset:0;
+  background:linear-gradient(270deg,#0b1d16de,#0b1d16b8 34%,#0b1d1699 46%,transparent 65%),
+    linear-gradient(0deg,#0b1d167d,transparent 14%);
+}
+.credit { position:absolute; z-index:1; bottom:18px; right:var(--edge); color:#fff; font-size:12px; text-shadow:0 1px 4px #132416 }
+.storyCopy { justify-self:end; margin:clamp(68px,8svh,128px) var(--edge); width:min(42vw,38rem) }
+.mark {
+  display:block;
+  width:clamp(48px,4.4vw,78px);
+  aspect-ratio:284/289;
+  margin-bottom:clamp(20px,2vw,36px);
+  background:#efdaa0;
+  mask:url('/brand/FREESIA-Symbol.svg') center/contain no-repeat;
+}
 .page h2 { font-size:clamp(32px,3.45vw,76px); font-weight:400; line-height:1.32; letter-spacing:-.06em }
 .story h2,.notify h2 { font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif; font-weight:700; letter-spacing:-.045em }
 .story p,.opening p { max-width:32em; line-height:1.9; color:#455540; font-size:clamp(17px,1.24vw,23px) }
-.story p { margin-top:1.25em }
+.story p { margin-top:1.25em; color:#f3f1e7; max-width:28em; text-wrap:pretty }
 .opening { border-top:var(--rule); background:inherit }
 .opening details { border-bottom:var(--rule) }
 .opening summary {
@@ -78,7 +128,31 @@
 .opening > div > details > summary::after { content:'+'; font:300 26px Arial,sans-serif }
 .opening > div > details[open] > summary::after { content:'−' }
 .opening p { padding-bottom:1.6em }
-.opening form { margin-top:32px }
+.opening > div { min-width:0 }
+.opening a { text-decoration:underline; text-underline-offset:4px }
+.opening details,.opening { scroll-margin-top:100px }
+.fees { padding-bottom:32px; overflow-x:auto }
+.fees small { color:#52665a }
+.fees table {
+  width:100%;
+  border-collapse:collapse;
+  font-size:clamp(13px,1.08vw,18px);
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+.fees caption { text-align:left; font-size:1.15em; font-weight:700; padding:24px 0 10px }
+.fees th,.fees td { text-align:right; padding:10px clamp(4px,.65vw,14px); border-bottom:var(--rule) }
+.fees th:first-child { text-align:left }
+.fees thead { background:#e5e9dc }
+.fees table:nth-of-type(-n+2) thead { background:var(--green); color:#fffdf4 }
+.fees tbody th { font-weight:500 }
+@media (max-width:1100px) {
+  .opening { grid-template-columns:1fr minmax(390px,1.6fr); gap:4vw }
+}
+@media (max-width:380px) {
+  .fees table { font-size:12px }
+  .fees th,.fees td { padding-inline:2px }
+}
 .footer { background:#edede3; padding:38px var(--edge) }
 .footer img { width:clamp(155px,15vw,275px); height:auto }
 .footer svg { transform:rotate(-90deg) }
@@ -93,19 +167,26 @@
   .headline p { font-size:15px }
   .base span { font-size:10px; letter-spacing:.12em }
   .base a,.footer a { font-size:14px; gap:6px }
-  .story,.opening { grid-template-columns:1fr; gap:36px; padding-block:64px }
-  .portrait { aspect-ratio:1.15 }
-  .mark { margin-bottom:18px }
+  .opening { grid-template-columns:1fr; gap:36px; padding-block:64px }
   .page h2 { font-size:clamp(27px,7.4vw,42px) }
+}
+@media (max-width:900px), (max-aspect-ratio:1/1) {
+  .story { display:block; min-height:0 }
+  .portrait { position:relative; height:min(92vw,62svh); min-height:260px }
+  .portrait img { object-position:86% 40% }
+  .portrait::after { background:linear-gradient(transparent 55%,var(--forest) 100%) }
+  .credit { bottom:10%; font-size:11px }
+  .storyCopy { position:relative; width:auto; margin:-38px var(--edge) 0; padding-bottom:clamp(64px,10vw,100px) }
+  .mark { margin-bottom:18px }
+  .story h2 { font-size:clamp(27px,7.4vw,44px) }
 }
 @media (prefers-reduced-motion:no-preference) {
   .page { --ease:cubic-bezier(.2,.7,.2,1) }
   .hero { overflow:clip }
   .bloom { animation:settle 4.5s var(--ease) backwards }
-  .header img,.header a,.headline p,.headline h1,.base {
+  .headline p,.headline h1,.base {
     animation:rise .85s var(--ease) backwards;
   }
-  .header a { animation-delay:.08s }
   .headline p { animation-delay:.15s }
   .headline h1 { animation-delay:.26s; animation-duration:1.1s }
   .base { animation-delay:.44s }
@@ -116,12 +197,12 @@
   .footer a:hover svg { translate:0 -4px }
   .opening details[open] > p { animation:answer .38s var(--ease) }
   @supports (animation-timeline:view()) and (animation-range:entry 0% cover 25%) {
-    .portrait,.mark,.story h2,.story p,.opening h2,.opening > div > details {
+    .mark,.story h2,.story p,.opening h2,.opening > div > details {
       animation:rise auto var(--ease) both;
       animation-timeline:view();
       animation-range:entry 0% cover 21%;
     }
-    .portrait { animation-name:unveil; animation-range:entry 0% cover 35% }
+    .portrait { animation:unveil auto var(--ease) both; animation-timeline:view(); animation-range:entry 0% cover 32% }
     .portrait img {
       animation:settle auto linear both;
       animation-timeline:view();
@@ -131,12 +212,12 @@
     .opening > div > details:focus-within { animation:none }
   }
   @supports not (animation-timeline:view()) {
-    .story:target > *, .opening:target > * { animation:rise .85s var(--ease) backwards }
+    .story:target .portrait, .opening:target > * { animation:rise .85s var(--ease) backwards }
   }
   @keyframes rise { from { opacity:0; translate:0 22px } }
   @keyframes answer { from { opacity:0; translate:0 -5px } }
   @keyframes settle { from { transform:scale(1.075) } }
-  @keyframes unveil { from { opacity:.35; clip-path:inset(9% 0 9% 0) } to { opacity:1; clip-path:inset(0) } }
+  @keyframes unveil { from { opacity:.65; clip-path:inset(0 3% 0 3%) } to { opacity:1; clip-path:inset(0) } }
 }
 @media (prefers-reduced-motion:reduce) {
   .header a { transition:none }
@@ -152,6 +233,16 @@
 }
 .notify h2 { font-size:clamp(30px,3.2vw,72px) }
 .notify p { margin-top:1.25em; color:#eeeee1; font-size:clamp(16px,1.2vw,21px) }
+.notify .call {
+  justify-self:center;
+  color:var(--yellow);
+  font:400 min(7vw,160px)/1.15 'Anton','Arial Narrow',sans-serif;
+  letter-spacing:0;
+  white-space:nowrap;
+}
+@media (max-width:1050px) {
+  .notify .call { justify-self:start; font-size:clamp(36px,14vw,110px) }
+}
 .notify fieldset { border:0; margin:0; padding:0; min-width:0 }
 .entry { display:flex; background:#fffdf4; border-radius:5px; padding:5px }
 .entry input { flex:1; min-width:0; background:none; color:var(--green); border:0; padding:14px; font-size:16px }

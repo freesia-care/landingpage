@@ -1,9 +1,9 @@
 // Publish only customer-approved values here. Empty values never produce links.
 export const site = {
-  phone: '',
+  phone: '043-883-0088',
   kakaoUrl: '',
   blogUrl: '',
-  address: '',
+  address: '충청북도 음성군 대소읍 오태로 66',
   hours: '',
   businessName: '',
   representative: '',

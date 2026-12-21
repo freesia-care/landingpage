@@ -3,10 +3,10 @@ import Link from 'next/link';
 
 export function Brand({ korean = false }: { korean?: boolean }) {
   return <Link className="site-brand" href="/" aria-label="프리지아 요양원 홈">
-    {korean ? <Image src="/brand/kr.png" width={1000} height={161} alt="프리지아 요양원" unoptimized/> :
+    {korean ? <Image src="/brand/FREESIA-KR.svg" width={1772} height={433} alt="프리지아 요양원" unoptimized/> :
       <>
-        <Image src="/brand/en.png" width={1000} height={179} alt="FREESIA Senior Living & Care" unoptimized/>
-        <Image className="brand-light" src="/brand/en-light.png" width={1000} height={179} alt="" unoptimized/>
+        <Image src="/brand/FREESIA-spacing.svg" width={1772} height={433} alt="FREESIA Senior Living & Care" unoptimized/>
+        <Image className="brand-light" src="/brand/FREESIA-light.svg" width={1772} height={433} alt="" unoptimized/>
       </>}
   </Link>;
 }

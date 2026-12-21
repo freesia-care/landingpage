@@ -31,7 +31,7 @@ export default async function Admin({ searchParams }:{searchParams:Promise<{resu
   const message = error || (result && Object.hasOwn(messages,result) ? messages[result] : '');
   return <main className={styles.panel}>
     <header>
-      <a href="/"><img src="/brand/en.png" alt="프리지아 홈"/></a>
+      <a href="/"><img src="/brand/FREESIA-spacing.svg" alt="프리지아 홈"/></a>
       {rows && <form method="post" action="/admin/manage"><button name="action" value="logout">로그아웃</button></form>}
     </header>
     {message && <p role="status">{message}</p>}
