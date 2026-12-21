@@ -9,34 +9,98 @@ export const dynamic = 'force-dynamic';
 
 const mapHref = `https://map.naver.com/p/search/${encodeURIComponent(site.address)}`;
 
-// 프리지아요양원 입소비용.xlsx · 2027년 수가, 월 30일 기준
-const grades = ['1등급', '2등급', '3~5등급'];
-const groups = ['일반 20%', '감경 8%', '감경 12%', '기초수급자'];
-const daily = [96380, 89410, 84440];
-const monthly = daily.map(rate => rate * 30);
-const shares = [20, 8, 12, 0].map(percent =>
-  monthly.map(total => Math.floor(total * percent / 1000) * 10)
-);
-const meals = 3800 * 3 * 30;
-const snacks = 750 * 2 * 30;
-const room = 10000 * 30;
-const standard = shares.map(row => row.map(cost => cost === 0 ? 0 : cost + meals + snacks));
-const doubleRoom = standard.map(row => row.map(cost => cost + room));
+// 프리지아요양원 입소비용.xlsx · Sheet1, A:F
+const feeTables = [
+  {
+    title: '1. 2027년 수가',
+    group: '기준',
+    rows: [
+      ['일반', null, '1등급', '2등급', '3~5등급'],
+      ['1일 수가', null, 96380, 89410, 84440],
+      ['월기준', null, 30, 30, 30],
+      ['월금액', null, 2891400, 2682300, 2533200],
+    ],
+  },
+  {
+    title: '2. 본인부담금(확정)',
+    group: '본인 부담금',
+    rows: [
+      ['구분', null, '1등급', '2등급', '3~5등급'],
+      ['일반(20%)', null, 578280, 536460, 506640],
+      ['감경대상자(8%)', null, 231310, 214580, 202650],
+      ['감경대상자(12%)', null, 346960, 321870, 303980],
+      ['기초수급자', null, 0, 0, 0],
+    ],
+  },
+  {
+    title: '3. 식비/간식비(확정)',
+    group: '식비/ 간식비',
+    rows: [
+      ['구분', '단가', '제공회수/일', '일금액', '월금액'],
+      ['식비', 3800, 3, 11400, 342000],
+      ['간식비', 750, 2, 1500, 45000],
+      [null, null, null, null, null],
+      ['계', null, null, null, 387000],
+    ],
+  },
+  {
+    title: '4. 상급병실료(확정)',
+    group: '상급 병실료',
+    rows: [
+      ['구분', '단가', '제공회수/일', '일금액', '월금액'],
+      ['2인실', 10000, 1, 10000, 300000],
+      ['계', null, null, null, 300000],
+    ],
+  },
+  {
+    title: '5. 총 납부비용 (2+3) : 3~4인 생활실 사용시',
+    group: '일반병실',
+    rows: [
+      ['구분', null, '1등급', '2등급', '3~5등급'],
+      ['일반', null, 965280, 923460, 893640],
+      ['감경대상자(8%)', null, 618310, 601580, 589650],
+      ['감경대상자(12%)', null, 733960, 708870, 690980],
+      ['기초수급자', null, 0, 0, 0],
+    ],
+  },
+  {
+    title: '5.1 총 납부비용 (2+3+4) : 2인실 이용시',
+    group: '상급병실 사용시',
+    rows: [
+      ['구분', null, '1등급', '2등급', '3~5등급'],
+      ['일반', null, 1265280, 1223460, 1193640],
+      ['감경대상자(8%)', null, 918310, 901580, 889650],
+      ['감경대상자(12%)', null, 1033960, 1008870, 990980],
+      ['기초수급자', null, 300000, 300000, 300000],
+    ],
+  },
+] as const;
 
-function FeeTable({ title, labels, rows, columns = grades }: {
-  title: string;
-  labels: string[];
-  rows: (number | null)[][];
-  columns?: string[];
-}) {
-  return <table>
-    <caption>{title}</caption>
-    <thead><tr><th scope="col">구분</th>{columns.map(col => <th scope="col" key={col}>{col}</th>)}</tr></thead>
-    <tbody>{rows.map((row, i) => <tr key={labels[i]}>
-      <th scope="row">{labels[i]}</th>
-      {row.map((value, j) => <td key={columns[j]}>{value?.toLocaleString('ko-KR') ?? '—'}</td>)}
-    </tr>)}</tbody>
-  </table>;
+function FeeTables() {
+  return <div className={styles.fees}>
+    <small>{'<프리지아 요양원 입소비용 안내>'}</small>
+    {feeTables.map(({ title, group, rows }) => (
+      <div key={title} className={styles.feeScroll} tabIndex={0} role="region" aria-label={title}>
+        <table>
+          <caption>{title}</caption>
+          <tbody>
+            {rows.map((row, i) => (
+              <tr key={i}>
+                {group === '기준' && i === 0 && <th scope="rowgroup" rowSpan={rows.length}>{group}</th>}
+                {group !== '기준' && i === 0 && <th aria-hidden="true"/>}
+                {group !== '기준' && i === 1 && <th scope="rowgroup" rowSpan={rows.length - 1}>{group}</th>}
+                {row.map((cell, j) => {
+                  if (i === 0) return <th scope="col" key={j}>{cell}</th>;
+                  if (j === 0) return <th scope="row" key={j}>{cell}</th>;
+                  return <td key={j}>{cell === 0 ? '-' : cell?.toLocaleString('ko-KR')}</td>;
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    ))}
+  </div>;
 }
 
 export default function Preopen() {
@@ -90,18 +154,7 @@ export default function Preopen() {
       <div>
         <details data-reveal>
           <summary>입소비용</summary>
-          <div className={styles.fees}>
-            <small>2027년 수가 · 월 30일 · 단위 원</small>
-            <FeeTable title="3~4인실 월 납부액" labels={groups} rows={standard}/>
-            <FeeTable title="2인실 월 납부액" labels={groups} rows={doubleRoom}/>
-            <FeeTable title="장기요양 수가" labels={['1일', '월 30일']} rows={[daily, monthly]}/>
-            <FeeTable title="월 본인부담금" labels={groups} rows={shares}/>
-            <FeeTable title="식비와 간식비" columns={['단가', '하루', '월 30일']}
-              labels={['식비 3회', '간식비 2회', '합계']}
-              rows={[[3800, 11400, meals], [750, 1500, snacks], [null, 12900, meals + snacks]]}/>
-            <FeeTable title="상급병실료" columns={['단가', '하루', '월 30일']}
-              labels={['2인실 1회']} rows={[[10000, 10000, room]]}/>
-          </div>
+          <FeeTables/>
         </details>
         <details data-reveal>
           <summary>위치안내</summary>

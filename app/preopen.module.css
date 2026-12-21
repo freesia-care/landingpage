@@ -131,7 +131,8 @@
 .opening > div { min-width:0 }
 .opening a { text-decoration:underline; text-underline-offset:4px }
 .opening details,.opening { scroll-margin-top:100px }
-.fees { padding-bottom:32px; overflow-x:auto }
+.fees { padding-bottom:32px }
+.feeScroll { overflow-x:auto }
 .fees small { color:#52665a }
 .fees table {
   width:100%;
@@ -140,12 +141,14 @@
   font-variant-numeric:tabular-nums;
   white-space:nowrap;
 }
-.fees caption { text-align:left; font-size:1.15em; font-weight:700; padding:24px 0 10px }
+.fees caption { white-space:normal; text-align:left; font-size:1.15em; font-weight:700; padding:24px 0 10px }
 .fees th,.fees td { text-align:right; padding:10px clamp(4px,.65vw,14px); border-bottom:var(--rule) }
-.fees th:first-child { text-align:left }
-.fees thead { background:#e5e9dc }
-.fees table:nth-of-type(-n+2) thead { background:var(--green); color:#fffdf4 }
-.fees tbody th { font-weight:500 }
+.fees th[scope=row],.fees th[scope=rowgroup] { text-align:left; font-weight:500 }
+.fees th[scope=rowgroup] { white-space:pre-line; min-width:4em; border-right:var(--rule) }
+.fees tr:first-child > th { background:#e5e9dc }
+.feeScroll:nth-of-type(-n+2) tr:first-child > th { background:var(--green); color:#fffdf4 }
+.fees td:empty { min-width:1.5em }
+.fees tr { height:2.8em }
 @media (max-width:1100px) {
   .opening { grid-template-columns:1fr minmax(390px,1.6fr); gap:4vw }
 }
