@@ -1,4 +1,4 @@
-import Script from 'next/script';
+import GardenIntro from './garden-intro';
 import Image from 'next/image';
 import { Icon } from './brand';
 import ConsultationForm from './consultation-form';
@@ -68,20 +68,16 @@ export default async function Preopen({ searchParams }: { searchParams: Promise<
   const { open } = await searchParams;
   return <main id="top" className={styles.page}>
     <PageMotion/>
-    <Script id="landing-header">{`
-      (() => {
-        const syncHeader = () => document.documentElement.toggleAttribute('data-scrolled', window.scrollY > 0);
-        syncHeader();
-        window.addEventListener('scroll', syncHeader, { passive: true });
-      })();
-    `}</Script>
     <a className="skip-link" href="#opening">개원 안내 바로가기</a>
-    <section className={styles.hero} aria-labelledby="headline">
-      <Image src="/bloom.webp" alt="" fill preload sizes="100vw" className={styles.bloom}/>
+    <GardenIntro/>
+    <div className={styles.headerAnchor}>
       <header className={styles.header}>
         <Image src="/brand/FREESIA-KR.svg" alt="프리지아 요양원" width={1772} height={433} unoptimized/>
-        <a href={phoneHref}>전화상담하기 <Icon name="diagonal"/></a>
+        <a href={phoneHref}><span aria-hidden="true">📞</span>전화상담하기 <Icon name="diagonal"/></a>
       </header>
+    </div>
+    <section id="hero" className={styles.hero} aria-labelledby="headline">
+      <Image src="/bloom.webp" alt="" fill sizes="100vw" className={styles.bloom}/>
       <div className={styles.headline}>
         <p data-reveal data-intro>충북 음성 프리미엄 요양원</p>
         <h1 id="headline" data-reveal="title" data-intro>
@@ -91,7 +87,7 @@ export default async function Preopen({ searchParams }: { searchParams: Promise<
       </div>
       <div className={styles.base}>
         <a href="#story"><Icon name="arrow"/>프리지아 이야기</a>
-        <span lang="en">Opening Soon</span>
+        <span>27년 3월 개원예정</span>
       </div>
     </section>
 
@@ -148,7 +144,9 @@ export default async function Preopen({ searchParams }: { searchParams: Promise<
           </span>
         </a>
       </div>
-      <a className={styles.call} href={phoneHref} aria-label={`전화상담 ${site.phone}`}>{site.phone}</a>
+      <a className={styles.call} href={phoneHref} aria-label={`전화상담 ${site.phone}`}>
+        <span aria-hidden="true">📞</span><span>{site.phone}</span>
+      </a>
     </section>
 
     <footer className={styles.footer}>
