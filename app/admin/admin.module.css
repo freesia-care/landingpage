@@ -42,3 +42,6 @@
   .consultations .diseases,.consultations td:nth-last-child(2) { grid-column:1/-1 }
   .consultations td:nth-last-child(2) { border-bottom:none }
 }
+
+.heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin:44px 0 24px }
+.heading h1 { margin:0 }

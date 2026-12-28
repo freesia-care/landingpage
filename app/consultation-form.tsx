@@ -1,5 +1,5 @@
 'use client';
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 import { genders, grades, mobilityOptions, mealOptions, callTimes, todayInKorea, personalFields, healthFields } from './consultation-fields';
 
@@ -20,6 +20,14 @@ export default function ConsultationForm({ config }: { config: Config }) {
   const resultRef = useRef<HTMLParagraphElement>(null);
   const sending = useRef(false);
   const requestId = useRef<string | null>(null);
+  useEffect(() => {
+    if (status !== 'success') return;
+    const timer = window.setTimeout(() => {
+      setStatus('idle');
+      setMessage('');
+    }, 3000);
+    return () => window.clearTimeout(timer);
+  }, [status]);
   const hasConsentText = !!(config.controller && config.retention && config.consentVersion);
   const showMessage = (text: string, next: 'success' | 'error') => {
     setMessage(text); setStatus(next);
@@ -65,6 +73,7 @@ export default function ConsultationForm({ config }: { config: Config }) {
         return;
       }
       form.reset();
+      requestId.current = null;
       setHasGrade(false);
       showMessage(`상담 요청이 접수되었습니다. 통화 희망 시간 ${details.callTime}`, 'success');
     } catch {
@@ -105,7 +114,10 @@ export default function ConsultationForm({ config }: { config: Config }) {
       <details className="privacy-details"><summary>개인정보 수집·이용 안내 <span aria-hidden="true">+</span></summary>{hasConsentText ? <div><dl><div><dt>수집 주체</dt><dd>{config.controller}</dd></div><div><dt>수집 목적</dt><dd>입소 상담 및 돌봄 필요 사항 확인, 보호자 연락</dd></div><div><dt>개인정보</dt><dd>{personalFields}</dd></div><div><dt>민감정보</dt><dd>{healthFields}</dd></div><div><dt>보유 기간</dt><dd>{config.retention}</dd></div></dl><p>동의를 거부할 수 있으며, 동의하지 않으면 온라인 상담 신청이 제한됩니다.</p></div> : <p>수집 주체와 보유 기간 확인 후 안내됩니다. 확인 전에는 개인정보를 수집하지 않습니다.</p>}</details>
       <label className="consent-row"><input type="checkbox" name="consent" required/><span>개인정보 수집·이용에 동의합니다. <small>(필수)</small></span></label>
       <label className="consent-row"><input type="checkbox" name="healthConsent" required/><span>어르신의 민감정보(등급·질환·돌봄 필요 사항) 수집·이용에 동의합니다. <small>(필수)</small></span></label>
-      <button className="button form-submit" type="submit">{status === 'sending' ? '접수 확인 중…' : status === 'success' ? '접수 완료' : '상담 신청하기'}<span aria-hidden="true">↗</span></button>
+      <button className="button form-submit" type="submit">
+        {status === 'sending' ? '접수 확인 중…' : status === 'success' ? '접수 완료' : '상담 신청하기'}
+        <span aria-hidden="true">{status === 'success' ? '✓' : '↗'}</span>
+      </button>
     </fieldset>
     <p className={`form-result ${status}`} role="status" aria-live="polite" aria-atomic="true" tabIndex={-1} ref={resultRef}>{message}</p>
   </form>;

@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import type { Metadata } from 'next';
-import { authorized, cookieName, database, previewAuthorized, settings } from '../opening';
+import { authorized, cookieName, previewAuthorized, settings } from '../opening';
+import { type Consultation, headers, formatPhone, listConsultations } from './consultations';
 import Completion from './completion';
 import styles from './admin.module.css';
 
@@ -10,23 +11,6 @@ const messages:Record<string,string> = {
   login:'비밀번호를 확인해 주세요. 로그인 시도가 많으면 10분 후 다시 시도해 주세요.',
   saved:'변경한 내용을 저장했습니다.', invalid:'현재 상태를 확인한 후 다시 시도해 주세요.',
   unavailable:'처리하지 못했습니다. 데이터베이스 연결을 확인해 주세요.', logout:'로그아웃했습니다.',
-};
-
-type Consultation = {
-  id: string;
-  name: string;
-  phone: string;
-  received: string;
-  completed: boolean;
-  details: {
-    callTime: string;
-    birthDate: string;
-    gender: string;
-    grade: string;
-    mobility: string;
-    meal: string;
-    diseases: string;
-  };
 };
 
 export default async function Admin({ searchParams }:{searchParams:Promise<{result?:string}>}) {
@@ -40,13 +24,7 @@ export default async function Admin({ searchParams }:{searchParams:Promise<{resu
   try {
     admin = await authorized(token);
     if (admin) {
-      const db = await database();
-      consultations = (await db.query<Consultation>(`
-        SELECT id, name, phone, completed, details,
-          to_char(created_at AT TIME ZONE 'Asia/Seoul','YYYY-MM-DD HH24:MI') AS received
-        FROM opening_consultations
-        ORDER BY completed, details->>'callTime', created_at
-      `)).rows;
+      consultations = await listConsultations();
     } else if (await previewAuthorized(token)) {
       preview = true;
     }
@@ -61,21 +39,23 @@ export default async function Admin({ searchParams }:{searchParams:Promise<{resu
     </header>
     {message && <p role="status">{message}</p>}
     {admin || preview ? <section>
-      <h1>입소상담 신청</h1>
+      <div className={styles.heading}>
+        <h1>입소상담 신청</h1>
+        {admin && consultations.length > 0 && <form method="post" action="/admin/manage">
+          <button name="action" value="export-consultations">엑셀 다운로드</button>
+        </form>}
+      </div>
       {preview && <p role="status">미리보기 모드입니다. 실제 신청자 정보는 표시되지 않습니다.</p>}
       {!error && !preview && !consultations.length && <p>아직 접수된 입소상담이 없습니다.</p>}
       {consultations.length > 0 && <table className={styles.consultations} aria-label="입소상담 신청">
-        <thead><tr>
-          <th>성명</th><th>성별</th><th>생년월일</th><th>보호자 연락처</th><th>통화 희망</th>
-          <th>장기요양등급</th><th>거동</th><th>식사</th><th>질환</th><th>접수 일시</th><th>상담 완료</th>
-        </tr></thead>
+        <thead><tr>{headers.map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
         <tbody>
           {consultations.map(({ id, name, phone, received, completed, details }) =>
             <tr key={id} data-completed={completed}>
               <th scope="row">{name}</th>
               <td data-label="성별">{details.gender}</td>
               <td data-label="생년월일">{details.birthDate}</td>
-              <td data-label="보호자 연락처"><a href={'tel:'+phone}>{phone.replace(/^(02|0\d{2})(\d{3,4})(\d{4})$/, '$1-$2-$3')}</a></td>
+              <td data-label="보호자 연락처"><a href={'tel:'+phone}>{formatPhone(phone)}</a></td>
               <td data-label="통화 희망">{details.callTime}</td>
               <td data-label="장기요양등급">{details.grade}</td>
               <td data-label="거동">{details.mobility}</td>

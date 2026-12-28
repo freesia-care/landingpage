@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { allowedOrigin, authorized, changeContact, contacts, cookieName, database, exportPending, lifetime, login, logout, previewAuthorized, readForm } from '../../opening';
+import { listConsultations } from '../consultations';
+import { consultationWorkbook } from '../workbook';
 
 export const runtime = 'nodejs';
 export async function POST(request: NextRequest) {
@@ -39,6 +41,16 @@ export async function POST(request: NextRequest) {
         [status === 'done', id]
       );
       return back(result.rowCount === 1 ? 'saved' : 'invalid');
+    }
+    if (action === 'export-consultations') {
+      const file = await consultationWorkbook(await listConsultations());
+      const date = new Intl.DateTimeFormat('sv-SE', { timeZone:'Asia/Seoul' }).format(new Date());
+      return new Response(file, { headers:{
+        'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'Content-Disposition':`attachment; filename="consultations-${date}.xlsx"; filename*=UTF-8''${encodeURIComponent('입소상담-'+date+'.xlsx')}`,
+        'Cache-Control':'private, no-store',
+        'X-Content-Type-Options':'nosniff',
+      }});
     }
     if (action === 'export') {
       return new Response(exportPending(await contacts()), { headers:{
