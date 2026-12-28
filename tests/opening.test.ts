@@ -68,9 +68,12 @@ test('isolated PostgreSQL subscription, consent, sessions, delivery and withdraw
     assert.equal(rows[0].version,valid.version);
     assert.equal(rows[0].phone,'01000000000');
     assert.match(rows[0].registered,/^\d{4}-\d\d-\d\d /);
+    const attempts = async () => (await client.query("SELECT attempts FROM opening_limits WHERE name='login'")).rows[0].attempts;
     assert.equal(await login('wrong'),null);
+    assert.equal(await attempts(),1);
     const token = await login(env.PREOPEN_ADMIN_PASSWORD!);
     assert.ok(token);
+    assert.equal(await attempts(),0);
     assert.equal(await authorized(token),true);
     assert.equal(await authorized('a'.repeat(64)),false);
     await logout(token);

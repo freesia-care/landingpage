@@ -109,7 +109,13 @@ export async function login(password: string) {
   // Include the role in the signed digest. A preview cookie cannot become an admin cookie.
   const token = (preview ? 'preview.' : '') + randomBytes(32).toString('hex');
   await db.query('DELETE FROM opening_sessions WHERE expires<=now()');
-  await db.query('INSERT INTO opening_sessions VALUES($1, $2)', [digest(token), new Date(Date.now() + lifetime*1000)]);
+  await db.query(
+    `WITH reset_attempts AS (
+       UPDATE opening_limits SET attempts=0 WHERE name='login' AND NOT $3::boolean
+     )
+     INSERT INTO opening_sessions VALUES($1, $2)`,
+    [digest(token), new Date(Date.now() + lifetime*1000), preview],
+  );
   return token;
 }
 
