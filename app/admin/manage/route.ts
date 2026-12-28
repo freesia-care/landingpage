@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { allowedOrigin, authorized, changeContact, contacts, cookieName, exportPending, lifetime, login, logout, previewAuthorized, readForm } from '../../opening';
+import { allowedOrigin, authorized, changeContact, contacts, cookieName, database, exportPending, lifetime, login, logout, previewAuthorized, readForm } from '../../opening';
 
 export const runtime = 'nodejs';
 export async function POST(request: NextRequest) {
@@ -27,6 +27,18 @@ export async function POST(request: NextRequest) {
       const response = back('logout');
       response.cookies.set(cookieName,'',{...cookie,maxAge:0});
       return response;
+    }
+    if (action === 'consultation') {
+      const id = form.get('id') || '';
+      const status = form.get('status');
+      if (!/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id) ||
+          (status !== 'pending' && status !== 'done')) return back('invalid');
+      const db = await database();
+      const result = await db.query(
+        'UPDATE opening_consultations SET completed=$1 WHERE id=$2 AND completed<>$1',
+        [status === 'done', id]
+      );
+      return back(result.rowCount === 1 ? 'saved' : 'invalid');
     }
     if (action === 'export') {
       return new Response(exportPending(await contacts()), { headers:{

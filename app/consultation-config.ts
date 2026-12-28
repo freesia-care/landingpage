@@ -1,3 +1,5 @@
+import { settings } from './opening.ts';
+
 export type ConsultationConfig = {
   enabled: boolean;
   controller: string;
@@ -30,14 +32,22 @@ export function getConsultationOrigin(): string | null {
   } catch { return null; }
 }
 
+export function usesPostgres() {
+  const storage = read('CONSULTATION_STORAGE');
+  return storage === 'postgres' || (!storage && process.env.NODE_ENV === 'development' && !read('CONSULTATION_WEBHOOK_URL'));
+}
+
 export function getConsultationConfig(): ConsultationConfig {
-  const controller = read('CONSULTATION_CONTROLLER');
-  const retention = read('CONSULTATION_RETENTION');
-  const consentVersion = read('CONSULTATION_CONSENT_VERSION');
+  const postgres = usesPostgres();
+  const development = postgres && process.env.NODE_ENV === 'development';
+  const controller = read('CONSULTATION_CONTROLLER') || (development ? '프리지아 요양원 (로컬 테스트)' : '');
+  const retention = read('CONSULTATION_RETENTION') || (development ? '테스트 종료 시까지' : '');
+  const consentVersion = read('CONSULTATION_CONSENT_VERSION') || (development ? 'local-consultation-v1' : '');
+  const enabled = read('CONSULTATION_ENABLED');
+  const ready = postgres ? settings().admin :
+    ['', 'webhook'].includes(read('CONSULTATION_STORAGE')) && !!getConsultationDestination() && !!getConsultationOrigin();
   return {
-    enabled: read('CONSULTATION_ENABLED') === 'true' &&
-      !!controller && !!retention && !!consentVersion &&
-      !!getConsultationDestination() && !!getConsultationOrigin(),
+    enabled: (enabled === 'true' || (development && !enabled)) && ready && !!controller && !!retention && !!consentVersion,
     controller,
     retention,
     consentVersion,

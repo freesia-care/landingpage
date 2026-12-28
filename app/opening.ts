@@ -45,11 +45,16 @@ const schema = `
     consent_version varchar(50) NOT NULL, consent_at timestamptz NOT NULL DEFAULT now(),
     sent_at timestamptz
   );
+  CREATE TABLE IF NOT EXISTS opening_consultations (
+    id uuid PRIMARY KEY, name text NOT NULL, phone text NOT NULL, details jsonb NOT NULL,
+    consent_version text NOT NULL, created_at timestamptz NOT NULL DEFAULT now(),
+    completed boolean NOT NULL DEFAULT false
+  );
   CREATE TABLE IF NOT EXISTS opening_sessions (digest text PRIMARY KEY, expires timestamptz NOT NULL);
   CREATE TABLE IF NOT EXISTS opening_limits (name text PRIMARY KEY, bucket bigint NOT NULL, attempts int NOT NULL);
 `;
 const runtime = globalThis as typeof globalThis & { openingPool?: Pool; openingReady?: Promise<unknown> };
-async function database() {
+export async function database() {
   if (!process.env.PREOPEN_DATABASE_URL) throw new Error('Missing preopening database configuration');
   const pool = runtime.openingPool ??= new Pool({
     connectionString: process.env.PREOPEN_DATABASE_URL, max: 4, connectionTimeoutMillis: 4000,
@@ -100,7 +105,7 @@ export async function login(password: string) {
   if (preview && (!previewActive() ||
     !timingSafeEqual(hash(password), hash(process.env.PREOPEN_PREVIEW_PASSWORD!)))) return null;
   const db = await database();
-  if (preview && (await db.query('SELECT 1 FROM opening_contacts LIMIT 1')).rowCount) return null;
+  if (preview && (await db.query('SELECT 1 FROM opening_contacts UNION ALL SELECT 1 FROM opening_consultations LIMIT 1')).rowCount) return null;
   // Include the role in the signed digest. A preview cookie cannot become an admin cookie.
   const token = (preview ? 'preview.' : '') + randomBytes(32).toString('hex');
   await db.query('DELETE FROM opening_sessions WHERE expires<=now()');
@@ -118,7 +123,7 @@ export async function previewAuthorized(token?: string) {
   if (!settings().admin || !previewActive() || !token || !/^preview\.[a-f0-9]{64}$/.test(token)) return false;
   const db = await database();
   return (await db.query(`SELECT 1 FROM opening_sessions WHERE digest=$1 AND expires>now()
-    AND NOT EXISTS (SELECT 1 FROM opening_contacts)`, [digest(token)])).rowCount === 1;
+    AND NOT EXISTS (SELECT 1 FROM opening_contacts) AND NOT EXISTS (SELECT 1 FROM opening_consultations)`, [digest(token)])).rowCount === 1;
 }
 
 export async function logout(token: string) {

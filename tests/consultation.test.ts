@@ -3,14 +3,18 @@ import assert from 'node:assert/strict';
 import { getConsultationConfig } from '../app/consultation-config.ts';
 import { POST } from '../app/api/consultation/route.ts';
 
-const keys = ['CONSULTATION_ENABLED', 'CONSULTATION_WEBHOOK_URL', 'CONSULTATION_WEBHOOK_TOKEN', 'CONSULTATION_CONTROLLER', 'CONSULTATION_RETENTION', 'CONSULTATION_CONSENT_VERSION', 'CONSULTATION_ORIGIN'];
+const keys = ['CONSULTATION_STORAGE', 'NODE_ENV', 'PREOPEN_DATABASE_URL', 'PREOPEN_ADMIN_PASSWORD', 'SITE_URL', 'CONSULTATION_ENABLED', 'CONSULTATION_WEBHOOK_URL', 'CONSULTATION_WEBHOOK_TOKEN', 'CONSULTATION_CONTROLLER', 'CONSULTATION_RETENTION', 'CONSULTATION_CONSENT_VERSION', 'CONSULTATION_ORIGIN'];
 const originalEnv = Object.fromEntries(keys.map(k => [k, process.env[k]]));
 const originalFetch = globalThis.fetch;
 const originalNow = Date.now;
 let clock = Date.now();
 let calls: { destination: string; init: RequestInit }[] = [];
 const requestId = '312b7b91-975f-4d64-b11d-3d371120aefd';
-const data = { name: '테스트', phone: '01000000000', consent: true, consentVersion: 'approved-v1', requestId };
+const details = {
+  gender: '여성', birthDate: '1948-02-29', grade: '3등급', diseases: '가상질환 A\n가상질환 B',
+  mobility: '스스로 거동', meal: '일부도움', callDate: '2099-01-02', callTime: '09:00', healthConsent: true,
+};
+const data = { name: '테스트', phone: '01000000000', details, consent: true, consentVersion: 'approved-v1', requestId };
 const settings = {
   CONSULTATION_ENABLED: 'true',
   CONSULTATION_WEBHOOK_URL: 'https://receiver.example.com/consultation',
@@ -35,7 +39,7 @@ function request(payload: unknown = data, headers: Record<string, string> = {}) 
 }
 beforeEach(() => {
   restoreEnv();
-  Object.assign(process.env, settings);
+  Object.assign(process.env, settings, { CONSULTATION_STORAGE: 'webhook' });
   calls = [];
   clock += 60_001;
   Date.now = () => clock;
@@ -81,6 +85,22 @@ test('rejects invalid input, missing consent, old consent version and invalid ID
   const invalid = [null, [], {}, { ...data, name: '' }, { ...data, name: 'a'.repeat(41) }, { ...data, name: '테\n스트' }, { ...data, name: '테\u200b스트' }, { ...data, phone: '010;alert(1)' }, { ...data, phone: '123' }, { ...data, consent: false }, { ...data, consent: 'true' }, { ...data, consentVersion: 'old' }, { ...data, requestId: 'invalid' }];
   for (const value of invalid) assert.equal((await POST(request(value))).status, 400, JSON.stringify(value));
   assert.equal(calls.length, 0);
+});
+test('requires complete care details, a valid birthday, hourly callback and sensitive data consent', async () => {
+  assert.equal((await POST(request({ ...data, details: null }))).status, 400);
+  for (const invalid of [
+    { gender: '' }, { birthDate: '1949-02-29' }, { birthDate: '2999-01-01' }, { birthDate: '1948-13-10' },
+    { grade: '유' }, { grade: '6등급' }, { diseases: '  ' }, { diseases: '가'.repeat(1001) },
+    { callDate: undefined }, { callDate: '2020-01-01' }, { callDate: '2099-02-29' }, { callDate: '2099-1-1' },
+    { mobility: '' }, { meal: '스스로 거동' }, { callTime: '08:00' }, { callTime: '16:30' },
+    { callTime: '18:00' }, { healthConsent: false }, { healthConsent: 'true' },
+  ]) {
+    assert.equal((await POST(request({ ...data, details: { ...details, ...invalid } }))).status, 400);
+  }
+  assert.equal(calls.length, 0);
+  const valid = { ...details, grade: '무', callTime: '17:00', diseases: '가'.repeat(1000) };
+  assert.equal((await POST(request({ ...data, details: { ...valid, extra: true } }))).status, 200);
+  assert.deepEqual(JSON.parse(calls[0].init.body as string).details, valid);
 });
 test('rejects malformed JSON and limits actual UTF-8 bytes without Content-Length', async () => {
   const invalid = new Request('http://localhost:3000/api/consultation', { method: 'POST', headers: { origin: settings.CONSULTATION_ORIGIN, 'content-type': 'application/json' }, body: '{' });
@@ -142,4 +162,70 @@ test('process-wide rate limit rejects excess requests and resets after its windo
   assert.equal(calls.length, 30);
   clock += 60_001;
   assert.equal((await POST(request())).status, 200);
+});
+
+test('accepts only upcoming callback hours in Korea', async () => {
+  clock = Date.parse('2099-01-02T07:30:00Z');
+  try {
+    assert.equal((await POST(request({ ...data, details: { ...details, callTime: '16:00' } }))).status, 400);
+    assert.equal((await POST(request({ ...data, details: { ...details, callTime: '17:00' } }))).status, 200);
+  } finally {
+    clock = originalNow();
+  }
+});
+
+test('production PostgreSQL requires explicit activation, consent settings and matching host', async () => {
+  Object.assign(process.env, {
+    NODE_ENV: 'production', SITE_URL: 'https://example.test', CONSULTATION_STORAGE: 'postgres',
+    PREOPEN_DATABASE_URL: 'postgresql://unused', PREOPEN_ADMIN_PASSWORD: crypto.randomUUID(),
+  });
+  delete process.env.CONSULTATION_WEBHOOK_URL;
+  assert.equal(getConsultationConfig().enabled, true);
+  for (const key of ['CONSULTATION_ENABLED','CONSULTATION_CONTROLLER','CONSULTATION_RETENTION',
+    'CONSULTATION_CONSENT_VERSION','CONSULTATION_STORAGE','PREOPEN_DATABASE_URL','PREOPEN_ADMIN_PASSWORD']) {
+    const saved = process.env[key]!;
+    delete process.env[key];
+    assert.equal(getConsultationConfig().enabled, false, key);
+    process.env[key] = saved;
+  }
+  assert.equal((await POST(request(data, {origin:'https://example.test',host:'unrelated.test'}))).status, 403);
+});
+
+test('local PostgreSQL stores the requested callback once and rejects a changed retry', {
+  skip: !process.env.PREOPEN_TEST_DATABASE_URL && 'PREOPEN_TEST_DATABASE_URL is not set',
+}, async () => {
+  const { Pool } = await import('pg');
+  for (const key of Object.keys(settings)) delete process.env[key];
+  delete process.env.CONSULTATION_STORAGE;
+  Object.assign(process.env, {
+    NODE_ENV: 'development', PREOPEN_DATABASE_URL: process.env.PREOPEN_TEST_DATABASE_URL,
+    PREOPEN_ADMIN_PASSWORD: crypto.randomUUID(),
+  });
+  const config = getConsultationConfig();
+  assert.equal(config.enabled, true);
+  const pool = new Pool({connectionString:process.env.PREOPEN_TEST_DATABASE_URL});
+  const client = await pool.connect();
+  const runtime = globalThis as typeof globalThis & { openingPool?: unknown; openingReady?: unknown };
+  try {
+    await client.query('BEGIN');
+    const schema = 'consult_test_' + crypto.randomUUID().replaceAll('-', '');
+    await client.query('CREATE SCHEMA ' + schema);
+    await client.query('SET LOCAL search_path TO ' + schema);
+    runtime.openingPool = client;
+    const submit = (callTime: string) => POST(request({
+      ...data, consentVersion:config.consentVersion, details:{ ...details, callTime },
+    }, {origin:'http://127.0.0.1:3001', host:'127.0.0.1:3001'}));
+    assert.equal((await submit('09:00')).status, 200);
+    assert.equal((await submit('09:00')).status, 200);
+    assert.equal((await submit('10:00')).status, 409);
+    const { rows } = await client.query('SELECT details, completed FROM opening_consultations');
+    assert.deepEqual(rows, [{details, completed:false}]);
+    assert.equal(calls.length, 0);
+  } finally {
+    delete runtime.openingPool;
+    delete runtime.openingReady;
+    await client.query('ROLLBACK');
+    client.release();
+    await pool.end();
+  }
 });

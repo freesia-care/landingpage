@@ -1,6 +1,8 @@
 import Script from 'next/script';
 import Image from 'next/image';
 import { Icon } from './brand';
+import ConsultationForm from './consultation-form';
+import { getConsultationConfig } from './consultation-config';
 import PageMotion from './page-motion';
 import { site, phoneHref } from './site';
 import styles from './preopen.module.css';
@@ -9,101 +11,61 @@ export const dynamic = 'force-dynamic';
 
 const mapHref = `https://map.naver.com/p/search/${encodeURIComponent(site.address)}`;
 
-// 프리지아요양원 입소비용.xlsx · Sheet1, A:F
-const feeTables = [
+const feeGroups = [
   {
-    title: '1. 2027년 수가',
-    group: '기준',
+    title: '3·4인실 이용 시 월 납부액', note: '본인부담금 + 식비·간식비',
     rows: [
-      ['일반', null, '1등급', '2등급', '3~5등급'],
-      ['1일 수가', null, 96380, 89410, 84440],
-      ['월기준', null, 30, 30, 30],
-      ['월금액', null, 2891400, 2682300, 2533200],
+      ['일반 (20%)', 965280, 923460, 893640],
+      ['감경대상자 (12%)', 733960, 708870, 690980],
+      ['감경대상자 (8%)', 618310, 601580, 589650],
+      ['기초수급자', 0, 0, 0],
     ],
   },
   {
-    title: '2. 본인부담금(확정)',
-    group: '본인 부담금',
+    title: '2인실 이용 시 월 납부액', note: '위 금액 + 상급병실료 300,000원',
     rows: [
-      ['구분', null, '1등급', '2등급', '3~5등급'],
-      ['일반(20%)', null, 578280, 536460, 506640],
-      ['감경대상자(8%)', null, 231310, 214580, 202650],
-      ['감경대상자(12%)', null, 346960, 321870, 303980],
-      ['기초수급자', null, 0, 0, 0],
+      ['일반 (20%)', 1265280, 1223460, 1193640],
+      ['감경대상자 (12%)', 1033960, 1008870, 990980],
+      ['감경대상자 (8%)', 918310, 901580, 889650],
+      ['기초수급자', 300000, 300000, 300000],
     ],
   },
   {
-    title: '3. 식비/간식비(확정)',
-    group: '식비/ 간식비',
+    title: '본인부담금 산정 내역', note: '',
     rows: [
-      ['구분', '단가', '제공회수/일', '일금액', '월금액'],
-      ['식비', 3800, 3, 11400, 342000],
-      ['간식비', 750, 2, 1500, 45000],
-      [null, null, null, null, null],
-      ['계', null, null, null, 387000],
-    ],
-  },
-  {
-    title: '4. 상급병실료(확정)',
-    group: '상급 병실료',
-    rows: [
-      ['구분', '단가', '제공회수/일', '일금액', '월금액'],
-      ['2인실', 10000, 1, 10000, 300000],
-      ['계', null, null, null, 300000],
-    ],
-  },
-  {
-    title: '5. 총 납부비용 (2+3) : 3~4인 생활실 사용시',
-    group: '일반병실',
-    rows: [
-      ['구분', null, '1등급', '2등급', '3~5등급'],
-      ['일반', null, 965280, 923460, 893640],
-      ['감경대상자(8%)', null, 618310, 601580, 589650],
-      ['감경대상자(12%)', null, 733960, 708870, 690980],
-      ['기초수급자', null, 0, 0, 0],
-    ],
-  },
-  {
-    title: '5.1 총 납부비용 (2+3+4) : 2인실 이용시',
-    group: '상급병실 사용시',
-    rows: [
-      ['구분', null, '1등급', '2등급', '3~5등급'],
-      ['일반', null, 1265280, 1223460, 1193640],
-      ['감경대상자(8%)', null, 918310, 901580, 889650],
-      ['감경대상자(12%)', null, 1033960, 1008870, 990980],
-      ['기초수급자', null, 300000, 300000, 300000],
+      ['1일 수가', 96380, 89410, 84440],
+      ['본인부담 일반 (20%)', 578280, 536460, 506640],
+      ['본인부담 감경 (12%)', 346960, 321870, 303980],
+      ['본인부담 감경 (8%)', 231310, 214580, 202650],
+      ['본인부담 기초수급자', 0, 0, 0],
     ],
   },
 ] as const;
 
-function FeeTables() {
+function AdmissionFees() {
   return <div className={styles.fees}>
-    <small>{'<프리지아 요양원 입소비용 안내>'}</small>
-    {feeTables.map(({ title, group, rows }) => (
-      <div key={title} className={styles.feeScroll} tabIndex={0} role="region" aria-label={title}>
-        <table>
-          <caption>{title}</caption>
-          <tbody>
-            {rows.map((row, i) => (
-              <tr key={i}>
-                {group === '기준' && i === 0 && <th scope="rowgroup" rowSpan={rows.length}>{group}</th>}
-                {group !== '기준' && i === 0 && <th aria-hidden="true"/>}
-                {group !== '기준' && i === 1 && <th scope="rowgroup" rowSpan={rows.length - 1}>{group}</th>}
-                {row.map((cell, j) => {
-                  if (i === 0) return <th scope="col" key={j}>{cell}</th>;
-                  if (j === 0) return <th scope="row" key={j}>{cell}</th>;
-                  return <td key={j}>{cell === 0 ? '-' : cell?.toLocaleString('ko-KR')}</td>;
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    ))}
+    {feeGroups.map(({ title, note, rows }) => <table key={title}>
+      <caption><strong>{title}</strong>{note && <small>{note}</small>}</caption>
+      <thead><tr>{['구분','1등급','2등급','3~5등급'].map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>
+      <tbody>{rows.map(([label, ...amounts]) => <tr key={label}>
+        <th scope="row">{label}</th>
+        {amounts.map((amount, index) => <td key={index}>{amount.toLocaleString('ko-KR')}</td>)}
+      </tr>)}</tbody>
+    </table>)}
+    <div className={styles.feeBreakdown}>
+      <div><strong>식비·간식비 월 387,000원</strong><br/>식비 3,800원 × 1일 3회 × 30일 = 342,000원<br/>간식비 750원 × 1일 2회 × 30일 = 45,000원</div>
+      <div><strong>상급병실료 월 300,000원</strong><br/>2인실 이용 시에만 발생<br/>1일 10,000원 × 30일</div>
+    </div>
+    <ul>
+      <li>계약의사 진료비 등은 위 금액에 포함되어 있지 않습니다.</li>
+      <li>실제 납부액은 이용일수에 따라 달라질 수 있습니다.</li>
+      <li>감경 대상 여부와 3~5등급의 시설 입소 가능 여부는 상담 시 확인해 드립니다.</li>
+    </ul>
   </div>;
 }
 
-export default function Preopen() {
+export default async function Preopen({ searchParams }: { searchParams: Promise<{ open?: string }> }) {
+  const { open } = await searchParams;
   return <main id="top" className={styles.page}>
     <PageMotion/>
     <Script id="landing-header">{`
@@ -152,9 +114,9 @@ export default function Preopen() {
     <section id="opening" className={styles.opening} aria-labelledby="guide">
       <h2 id="guide" data-reveal="title"><span style={{display:'block'}}>개원 안내</span></h2>
       <div>
-        <details data-reveal>
+        <details id="fees" open={open === 'fees'} data-reveal>
           <summary>입소비용</summary>
-          <FeeTables/>
+          <AdmissionFees/>
         </details>
         <details data-reveal>
           <summary>위치안내</summary>
@@ -162,11 +124,12 @@ export default function Preopen() {
             <a href={mapHref} target="_blank" rel="noopener noreferrer">네이버지도 <Icon name="diagonal"/></a>
           </p>
         </details>
-        <details data-reveal>
+        <details id="consultation" open={open === 'consultation'} data-reveal>
           <summary>입소상담</summary>
           <p><a href={phoneHref}>{site.phone}</a><br/>
             <a href="mailto:freesia-care@naver.com">freesia-care@naver.com</a>
           </p>
+          <ConsultationForm config={getConsultationConfig()}/>
         </details>
       </div>
     </section>

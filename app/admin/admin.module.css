@@ -28,3 +28,9 @@
   .tools form { width:100% }
   .tools button,.panel li button { width:100% }
 }
+
+.consultations li { overflow-wrap:anywhere }
+.consultations details { grid-column:1/-1 }
+.consultations summary,.consultations a { min-height:44px; padding-block:10px; cursor:pointer }
+.consultations a { text-decoration:underline; text-underline-offset:4px }
+.consultations details p { white-space:pre-wrap }
