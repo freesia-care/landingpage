@@ -374,3 +374,62 @@
   .controls { top:max(4px,env(safe-area-inset-top)); right:6px; gap:5px }
   .controls button,.controls .sound { width:40px; height:40px; padding:0; justify-content:center; font-size:0; gap:0 }
 }
+
+@media (max-width:1024px), (pointer:coarse) and (max-width:1366px) {
+  section.garden { display:none }
+}
+:global(html):has(dialog.garden[open]) { overflow:hidden }
+dialog.garden {
+  display:none;
+  position:fixed;
+  inset:0;
+  margin:auto;
+  padding:0;
+  border:0;
+  border-radius:16px;
+  width:min(92vw,960px,calc((100dvh - 88px) * 16 / 9));
+  height:fit-content;
+  max-width:none;
+  max-height:none;
+  background:#192b1b;
+  box-shadow:0 16px 72px #07110970;
+}
+dialog.garden[open] { display:block; outline:none }
+dialog.garden::backdrop { background:rgba(6,15,7,.54) }
+dialog.garden video { height:auto; aspect-ratio:16/9; background:#101e0f }
+dialog.garden .controls { position:static; width:100%; padding:5px 10px; align-items:center; gap:4px }
+dialog.garden .controls button { background:transparent; height:44px; width:44px }
+dialog.garden .controls :is(.sound,.close) {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:6px;
+  padding:0 8px;
+  width:auto;
+  font-size:14px;
+  border-radius:24px;
+}
+dialog.garden .controls .close { margin-left:auto }
+dialog.garden .controls button:hover { background:#ffffff1c }
+dialog.garden button:focus-visible { outline-offset:-2px; outline-color:var(--yellow) }
+.reopen {
+  position:absolute;
+  z-index:3;
+  top:88px;
+  right:var(--edge);
+  display:flex;
+  align-items:center;
+  gap:5px;
+  min-height:44px;
+  padding:0 15px;
+  border:1px solid #ffffff99;
+  border-radius:24px;
+  background:#112216b3;
+  color:white;
+  font-size:14px;
+}
+.reopen svg { width:16px }
+dialog.garden[open] + .reopen { visibility:hidden }
+@media (max-width:760px) {
+  .reopen { top:72px; font-size:13px }
+}
