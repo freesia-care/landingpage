@@ -102,7 +102,7 @@ export default function GardenIntro() {
   const player = <>
     <video ref={video} loop playsInline preload="none" aria-label="프리지아 요양원 소개 영상"
       onVolumeChange={event => setMuted(event.currentTarget.muted)}
-      src="/night-garden.mp4?audio=1" poster="/night-garden.jpg"
+      src="/night-garden.mp4?v=late-night-serenade" poster="/night-garden.jpg"
       onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}/>
     {!compact && <a href="#hero" aria-label="프리지아 소개로 이동"><Icon name="arrow"/></a>}
     <div className={styles.controls}>
