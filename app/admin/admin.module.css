@@ -1,36 +1,44 @@
-.panel { width:min(1120px,92%); margin:0 auto; padding:30px 0 80px; color:#263522; letter-spacing:-.025em }
-.panel header,.tools,.panel nav { display:flex; align-items:center; gap:12px; flex-wrap:wrap }
+.panel { width:min(1680px,94%); margin:0 auto; padding:30px 0 80px; color:#263522; letter-spacing:-.025em }
+.panel header { display:flex; align-items:center; gap:12px; flex-wrap:wrap }
 .panel header { justify-content:space-between; padding-bottom:24px; border-bottom:1px solid #cdd3c7 }
 .panel img { width:clamp(144px,19vw,210px); display:block }
 .panel h1 { font-size:clamp(27px,3.2vw,45px); letter-spacing:-.045em; font-weight:550; margin:44px 0 24px }
-.panel p,.panel small { display:block; color:#52624c; font-size:15px; margin-top:12px }
+.panel p { display:block; color:#52624c; font-size:15px; margin-top:12px }
 .panel p[role=status] { padding:14px; background:#f7efbf }
-.panel input,.panel select,.panel button { font:inherit; min-height:46px; border-radius:6px; padding:9px 16px; border:1px solid #bac3b2; background:white; color:inherit; min-width:0 }
+.login input,.panel button { font:inherit; min-height:46px; border-radius:6px; padding:9px 16px; border:1px solid #bac3b2; background:white; color:inherit; min-width:0 }
 .panel button { background:#263522; color:white; border-color:#263522 }
 .panel button:hover { background:#425a3c }
 .panel button:disabled { opacity:.5; cursor:default }
-.panel .withdraw { color:#953624; background:none; border-color:#e0bcbc }
-.panel .withdraw:hover { background:#fff4ea }
-.panel dl { display:grid; grid-template-columns:repeat(4,1fr); background:#263522; color:white; border-radius:12px; padding:24px 0; row-gap:20px; margin-bottom:32px }
-.panel dl div { padding-left:clamp(18px,3vw,40px); border-left:1px solid #ffffff30 }
-.panel dd { font-size:30px; margin:0 }
-.tools form { margin-left:auto }
-.panel ul { margin:18px 0; padding:0 }
-.panel li { border-top:1px solid #cdd3c7; padding:18px 0; display:grid; grid-template-columns:1.3fr 1fr auto auto; gap:12px; align-items:center }
-.panel li small { margin-top:4px; font-size:14px }
-.panel li span { font-size:15px }
-.panel nav { justify-content:center }
 .login { max-width:410px; margin:10vh auto }
 .login form,.login label { display:grid; gap:12px }
-@media(max-width:760px){
-  .panel dl,.panel li { grid-template-columns:repeat(2,minmax(0,1fr)) }
-  .tools input { flex:1 }
-  .tools form { width:100% }
-  .tools button,.panel li button { width:100% }
-}
 
-.consultations li { overflow-wrap:anywhere }
-.consultations details { grid-column:1/-1 }
-.consultations summary,.consultations a { min-height:44px; padding-block:10px; cursor:pointer }
-.consultations a { text-decoration:underline; text-underline-offset:4px }
-.consultations details p { white-space:pre-wrap }
+.consultations { width:100%; border-collapse:collapse; font-size:clamp(14px,1vw,16px); font-variant-numeric:tabular-nums }
+.consultations :is(th,td) { text-align:left; padding:14px 9px; border-bottom:1px solid #dce4da }
+.consultations thead th { position:sticky; top:0; z-index:1; background:#263522; color:white; white-space:nowrap; font-weight:600 }
+.consultations tbody th { width:10%; font-size:1.08em }
+.consultations tbody tr[data-completed=true] { background:#f2f5ee }
+.consultations tbody tr:hover { background:#fffbe1 }
+.consultations a { text-decoration:underline; text-underline-offset:4px; white-space:nowrap }
+.consultations .diseases { width:20%; white-space:pre-wrap; overflow-wrap:anywhere }
+.consultations :is(td,th):last-child { text-align:center }
+.consultations label { display:flex; align-items:center; justify-content:center; gap:8px; min-height:44px; cursor:pointer }
+.consultations input[type=checkbox] { width:21px; height:21px; margin:0; accent-color:#385331; cursor:pointer }
+.consultations label span { display:none }
+@media(min-width:1160px) {
+  .consultations td:not(.diseases) { white-space:nowrap }
+}
+@media(max-width:1159px) {
+  .consultations,.consultations tbody { display:block }
+  .consultations thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+  .consultations tbody { display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr)) }
+  .consultations tbody tr { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); border:1px solid #cdd3c7; border-radius:12px; align-content:start }
+  .consultations tbody th,.consultations .diseases { width:auto }
+  .consultations :is(th,td) { padding:10px 14px }
+  .consultations tbody th { align-self:stretch; display:flex; align-items:center; font-size:18px }
+  .consultations td:last-child { grid-area:1/2; padding-block:4px }
+  .consultations label { justify-content:flex-end }
+  .consultations label span { display:inline }
+  .consultations td::before { content:attr(data-label); display:block; font-size:12px; color:#52624c }
+  .consultations .diseases,.consultations td:nth-last-child(2) { grid-column:1/-1 }
+  .consultations td:nth-last-child(2) { border-bottom:none }
+}

@@ -12,7 +12,7 @@ let calls: { destination: string; init: RequestInit }[] = [];
 const requestId = '312b7b91-975f-4d64-b11d-3d371120aefd';
 const details = {
   gender: '여성', birthDate: '1948-02-29', grade: '3등급', diseases: '가상질환 A\n가상질환 B',
-  mobility: '스스로 거동', meal: '일부도움', callDate: '2099-01-02', callTime: '09:00', healthConsent: true,
+  mobility: '스스로 거동', meal: '일부도움', callTime: '09:00', healthConsent: true,
 };
 const data = { name: '테스트', phone: '01000000000', details, consent: true, consentVersion: 'approved-v1', requestId };
 const settings = {
@@ -91,7 +91,7 @@ test('requires complete care details, a valid birthday, hourly callback and sens
   for (const invalid of [
     { gender: '' }, { birthDate: '1949-02-29' }, { birthDate: '2999-01-01' }, { birthDate: '1948-13-10' },
     { grade: '유' }, { grade: '6등급' }, { diseases: '  ' }, { diseases: '가'.repeat(1001) },
-    { callDate: undefined }, { callDate: '2020-01-01' }, { callDate: '2099-02-29' }, { callDate: '2099-1-1' },
+    { callTime: undefined },
     { mobility: '' }, { meal: '스스로 거동' }, { callTime: '08:00' }, { callTime: '16:30' },
     { callTime: '18:00' }, { healthConsent: false }, { healthConsent: 'true' },
   ]) {
@@ -99,7 +99,7 @@ test('requires complete care details, a valid birthday, hourly callback and sens
   }
   assert.equal(calls.length, 0);
   const valid = { ...details, grade: '무', callTime: '17:00', diseases: '가'.repeat(1000) };
-  assert.equal((await POST(request({ ...data, details: { ...valid, extra: true } }))).status, 200);
+  assert.equal((await POST(request({ ...data, details: { ...valid, callDate: '2099-01-02', extra: true } }))).status, 200);
   assert.deepEqual(JSON.parse(calls[0].init.body as string).details, valid);
 });
 test('rejects malformed JSON and limits actual UTF-8 bytes without Content-Length', async () => {
@@ -164,11 +164,13 @@ test('process-wide rate limit rejects excess requests and resets after its windo
   assert.equal((await POST(request())).status, 200);
 });
 
-test('accepts only upcoming callback hours in Korea', async () => {
-  clock = Date.parse('2099-01-02T07:30:00Z');
+test('accepts each callback hour without a date even after closing time', async () => {
+  clock = Date.parse('2099-01-02T11:00:00Z');
   try {
-    assert.equal((await POST(request({ ...data, details: { ...details, callTime: '16:00' } }))).status, 400);
-    assert.equal((await POST(request({ ...data, details: { ...details, callTime: '17:00' } }))).status, 200);
+    for (let hour = 9; hour <= 17; hour++) {
+      const callTime = String(hour).padStart(2, '0') + ':00';
+      assert.equal((await POST(request({ ...data, details: { ...details, callTime } }))).status, 200);
+    }
   } finally {
     clock = originalNow();
   }

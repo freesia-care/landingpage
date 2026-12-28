@@ -1,5 +1,5 @@
 import { database, allowedOrigin } from '../../opening.ts';
-import { genders, grades, mobilityOptions, mealOptions, availableCallTimes, todayInKorea } from '../../consultation-fields.ts';
+import { genders, grades, mobilityOptions, mealOptions, callTimes, todayInKorea } from '../../consultation-fields.ts';
 import { usesPostgres, getConsultationConfig, getConsultationDestination, getConsultationOrigin } from '../../consultation-config.ts';
 
 export const runtime = 'nodejs';
@@ -59,20 +59,18 @@ function validated(value: unknown, expectedVersion: string) {
   if (!/^(?:02\d{7,8}|0(?:[3-6][1-5]|70)\d{7,8}|01[016789]\d{7,8})$/.test(phone)) return null;
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(data.requestId)) return null;
   if (!data.details || typeof data.details !== 'object' || Array.isArray(data.details)) return null;
-  const { gender, birthDate, grade, diseases, mobility, meal, callDate, callTime, healthConsent } = data.details as Record<string, unknown>;
+  const { gender, birthDate, grade, diseases, mobility, meal, callTime, healthConsent } = data.details as Record<string, unknown>;
   if (typeof gender !== 'string' || !genders.includes(gender) ||
       typeof grade !== 'string' || !grades.includes(grade) ||
       typeof mobility !== 'string' || !mobilityOptions.includes(mobility) ||
       typeof meal !== 'string' || !mealOptions.includes(meal) ||
-      typeof callDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(callDate) ||
-      !Number.isFinite(Date.parse(callDate)) || new Date(callDate).toISOString().slice(0, 10) !== callDate ||
-      typeof callTime !== 'string' || !availableCallTimes(callDate).includes(callTime) ||
+      typeof callTime !== 'string' || !callTimes.includes(callTime) ||
       typeof diseases !== 'string' || !diseases.trim() || diseases.length > 1000 || diseases.includes('\0') ||
       healthConsent !== true) return null;
   if (typeof birthDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(birthDate) ||
       birthDate < '0001-01-01' || birthDate > todayInKorea() ||
       !Number.isFinite(Date.parse(birthDate)) || new Date(birthDate).toISOString().slice(0, 10) !== birthDate) return null;
-  const details = { gender, birthDate, grade, diseases: diseases.trim(), mobility, meal, callDate, callTime, healthConsent };
+  const details = { gender, birthDate, grade, diseases: diseases.trim(), mobility, meal, callTime, healthConsent };
   return { name, phone, details, consent: true, consentVersion: expectedVersion, requestId: data.requestId };
 }
 

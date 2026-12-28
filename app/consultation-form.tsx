@@ -1,12 +1,12 @@
 'use client';
 import { useRef, useState, type FormEvent } from 'react';
 
-import { genders, grades, mobilityOptions, mealOptions, availableCallTimes, todayInKorea, personalFields, healthFields } from './consultation-fields';
+import { genders, grades, mobilityOptions, mealOptions, callTimes, todayInKorea, personalFields, healthFields } from './consultation-fields';
 
 function Choice({ label, name, options }: { label: string; name: string; options: string[] }) {
   return <label className="field">{label}
-    <select name={name} required defaultValue="" disabled={!options.length}>
-      <option value="" disabled>{options.length ? '선택해 주세요' : '날짜를 먼저 선택해 주세요'}</option>
+    <select name={name} required defaultValue="">
+      <option value="" disabled>선택해 주세요</option>
       {options.map(option => <option key={option}>{option}</option>)}
     </select>
   </label>;
@@ -14,8 +14,6 @@ function Choice({ label, name, options }: { label: string; name: string; options
 
 type Config = { enabled: boolean; controller: string; retention: string; consentVersion: string };
 export default function ConsultationForm({ config }: { config: Config }) {
-  const [callDate, setCallDate] = useState('');
-  const times = availableCallTimes(callDate);
   const [hasGrade, setHasGrade] = useState(false);
   const [status, setStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle');
   const [message, setMessage] = useState('');
@@ -46,14 +44,10 @@ export default function ConsultationForm({ config }: { config: Config }) {
       grade: hasGrade ? data.get('grade') : '무',
       diseases: String(data.get('diseases') ?? '').trim(),
       mobility: data.get('mobility'), meal: data.get('meal'),
-      callDate: data.get('callDate'), callTime: data.get('callTime'), healthConsent: data.get('healthConsent') === 'on',
+      callTime: data.get('callTime'), healthConsent: data.get('healthConsent') === 'on',
     };
     if (!details.diseases) {
       showMessage('질환을 모두 적어 주세요. 질환이 없으면 ‘없음’을 입력해 주세요.', 'error');
-      return;
-    }
-    if (!availableCallTimes(callDate).includes(String(details.callTime))) {
-      showMessage('선택한 시간이 지났습니다. 통화 가능한 날짜와 시간을 다시 선택해 주세요.', 'error');
       return;
     }
     sending.current = true;
@@ -71,9 +65,8 @@ export default function ConsultationForm({ config }: { config: Config }) {
         return;
       }
       form.reset();
-      setCallDate('');
       setHasGrade(false);
-      showMessage(`상담 요청이 접수되었습니다. 통화 희망 일시 ${callDate} ${details.callTime}`, 'success');
+      showMessage(`상담 요청이 접수되었습니다. 통화 희망 시간 ${details.callTime}`, 'success');
     } catch {
       showMessage('전송 결과를 확인하지 못했습니다. 중복 접수 방지를 위해 자동으로 다시 보내지 않습니다.', 'error');
     } finally { sending.current = false; }
@@ -91,15 +84,8 @@ export default function ConsultationForm({ config }: { config: Config }) {
       </div>
       <div className="consult-fields">
         <label className="field">보호자 연락처<input name="phone" type="tel" autoComplete="tel" placeholder="010-0000-0000" required maxLength={20}/></label>
+        <Choice label="통화 가능 시간 (09:00~17:00)" name="callTime" options={callTimes}/>
       </div>
-      <div className="consult-fields">
-        <label className="field">통화 가능 날짜
-          <input type="date" name="callDate" required min={todayInKorea()} max="9999-12-31"
-            value={callDate} onChange={event => setCallDate(event.target.value)}/>
-        </label>
-        <Choice key={callDate} label="통화 가능 시간 (09:00~17:00)" name="callTime" options={times}/>
-      </div>
-      {callDate && !times.length && <p role="status">해당 날짜의 통화 가능 시간이 지났습니다. 이후 날짜를 선택해 주세요.</p>}
       <div className="consult-fields">
         <label className="field">장기요양등급 유무
           <select name="hasGrade" defaultValue="" required onChange={e => setHasGrade(e.target.value === '유')}>
